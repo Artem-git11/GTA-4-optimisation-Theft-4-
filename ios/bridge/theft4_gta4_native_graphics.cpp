@@ -35,7 +35,7 @@ REXCVAR_DEFINE_STRING(gta4_present_mode, "vsync", "GTA IV/Graphics/Display",
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 REXCVAR_DEFINE_UINT32(gta4_frame_limit, 30, "GTA IV/Graphics/Display",
                       "Maximum guest frame rate")
-    .allowed({"0", "30", "60", "120"});
+    .allowed({"0", "15", "20", "25", "30", "60", "120"});
 REXCVAR_DEFINE_STRING(gta4_native_hdr_mode, "off", "GTA IV/Graphics/HDR", "HDR output mode")
     .allowed({"off", "scrgb", "auto_hdr"});
 REXCVAR_DEFINE_BOOL(gta4_native_hdr_mode_unified, false,
