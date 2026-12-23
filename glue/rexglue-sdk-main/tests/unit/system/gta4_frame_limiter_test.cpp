@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include "gta4_frame_limiter.h"
 
 namespace frame_limiter = gta4::frame_limiter;
@@ -18,7 +19,7 @@ TEST_CASE("GTA IV frame limiter accepts only menu-supported rates") {
 }
 
 TEST_CASE("GTA IV frame limiter paces 15, 20 and 25 FPS") {
-  for (const uint32_t rate : {15u, 20u, 25u}) {
+  for (const uint32_t rate : std::array<uint32_t, 3>{15u, 20u, 25u}) {
     auto decision = frame_limiter::Plan({}, rate, 1'000);
     REQUIRE(decision.mode_changed);
     REQUIRE(decision.next_state.frames_per_second == rate);
