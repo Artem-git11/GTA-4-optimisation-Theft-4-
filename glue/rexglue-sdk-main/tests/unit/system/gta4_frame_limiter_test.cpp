@@ -6,11 +6,36 @@ namespace frame_limiter = gta4::frame_limiter;
 
 TEST_CASE("GTA IV frame limiter accepts only menu-supported rates") {
   REQUIRE(frame_limiter::IsSupportedLimit(0));
+  REQUIRE(frame_limiter::IsSupportedLimit(15));
+  REQUIRE(frame_limiter::IsSupportedLimit(20));
+  REQUIRE(frame_limiter::IsSupportedLimit(25));
   REQUIRE(frame_limiter::IsSupportedLimit(30));
   REQUIRE(frame_limiter::IsSupportedLimit(60));
   REQUIRE(frame_limiter::IsSupportedLimit(120));
   REQUIRE_FALSE(frame_limiter::IsSupportedLimit(1));
+  REQUIRE_FALSE(frame_limiter::IsSupportedLimit(24));
   REQUIRE_FALSE(frame_limiter::IsSupportedLimit(144));
+}
+
+TEST_CASE("GTA IV frame limiter paces 15, 20 and 25 FPS") {
+  for (const uint32_t rate : {15u, 20u, 25u}) {
+    auto decision = frame_limiter::Plan({}, rate, 1'000);
+    REQUIRE(decision.mode_changed);
+    REQUIRE(decision.next_state.frames_per_second == rate);
+    REQUIRE(decision.next_state.next_deadline_ns > 1'000);
+
+    auto state = decision.next_state;
+    constexpr int64_t kMeasuredFrames = 300;
+    const int64_t start_ns = 1'000;
+    for (int64_t frame = 1; frame < kMeasuredFrames; ++frame) {
+      decision = frame_limiter::Plan(state, rate, state.next_deadline_ns);
+      state = decision.next_state;
+    }
+    const int64_t elapsed_ns = state.next_deadline_ns - start_ns;
+    const int64_t expected_ns =
+        (kMeasuredFrames * frame_limiter::kNanosecondsPerSecond) / rate;
+    REQUIRE(elapsed_ns == expected_ns);
+  }
 }
 
 TEST_CASE("GTA IV frame limiter distributes fractional nanoseconds without drift") {
