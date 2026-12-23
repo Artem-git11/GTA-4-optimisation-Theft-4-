@@ -5635,6 +5635,9 @@ static void ProcSetVertexShaderConstants(const RenderCommand& cmd)
     auto& args = cmd.setVertexShaderConstants;
     assert((args.index * sizeof(uint32_t) + args.size) <= sizeof(g_vertexShaderConstants));
 
+    if (args.size == 0 || memcmp(&g_vertexShaderConstants[args.index], args.memory, args.size) == 0)
+        return;
+
     memcpy(&g_vertexShaderConstants[args.index], args.memory, args.size);
     g_dirtyStates.vertexShaderConstants = true;
 }
@@ -5643,6 +5646,9 @@ static void ProcSetPixelShaderConstants(const RenderCommand& cmd)
 {
     auto& args = cmd.setPixelShaderConstants;
     assert((args.index * sizeof(uint32_t) + args.size) <= sizeof(g_pixelShaderConstants));
+
+    if (args.size == 0 || memcmp(&g_pixelShaderConstants[args.index], args.memory, args.size) == 0)
+        return;
 
     memcpy(&g_pixelShaderConstants[args.index], args.memory, args.size);
     g_dirtyStates.pixelShaderConstants = true;
