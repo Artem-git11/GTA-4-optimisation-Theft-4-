@@ -36,29 +36,24 @@ python3 tools/setup_repo.py --check
 xenios_root="${THEFT4_XENIOS_ROOT:-${script_dir:h}/XeniOS}"
 xenios_lib_dir="${THEFT4_MOLTENVK_IOS_LIB_DIR:-$xenios_root/build-ios-xcode/obj/iOS/Release}"
 
-required_graphics_libs=(
-  libMoltenVK.a
-  libMoltenVK_ShaderConverter.a
-  libMoltenVK_Common.a
-  libspirv-cross.a
-  libSPIRV-Tools.a
-)
+# The normal Direct Metal build does not link MoltenVK. Keep the
+# legacy archives mandatory only for an explicit Vulkan comparison build.
+if [[ "${THEFT4_RENDERER:-metal}" == "vulkan" ]]; then
+  required_graphics_libs=(
+    libMoltenVK.a
+    libMoltenVK_ShaderConverter.a
+    libMoltenVK_Common.a
+    libspirv-cross.a
+    libSPIRV-Tools.a
+  )
 
-missing_graphics=0
-for library_name in "${required_graphics_libs[@]}"; do
-  if [[ ! -f "$xenios_lib_dir/$library_name" ]]; then
-    print -u2 "Missing graphics archive: $xenios_lib_dir/$library_name"
-    missing_graphics=1
-  fi
-done
-
-if (( missing_graphics )); then
-  print -u2 ""
-  print -u2 "The current bring-up uses public MoltenVK archives built by XeniOS."
-  print -u2 "Build the XeniOS iOS reference checkout first, or set"
-  print -u2 "THEFT4_MOLTENVK_IOS_LIB_DIR to a directory containing the five archives above."
-  print -u2 "See docs/IOS_RELEASE_BUILD.md (graphics dependency prerequisite)."
-  exit 1
+  for library_name in "${required_graphics_libs[@]}"; do
+    if [[ ! -f "$xenios_lib_dir/$library_name" ]]; then
+      print -u2 "Missing iPhoneOS ARM64 dependency for Vulkan build: $xenios_lib_dir/$library_name"
+      print -u2 "Set THEFT4_MOLTENVK_IOS_LIB_DIR to the directory containing all five archives."
+      exit 1
+    fi
+  done
 fi
 
 team_id="${1:-${THEFT4_DEVELOPMENT_TEAM:-}}"
