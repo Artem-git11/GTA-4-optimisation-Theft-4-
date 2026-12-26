@@ -16,7 +16,7 @@ See [release status](THEFT4_0.3_MAIN_INTEGRATION.md),
 
 - macOS, full Xcode with its installed Metal compiler component, CMake 3.29+,
   Python 3.10+, and the repository's pinned submodules.
-- ARM64 iOS/iPadOS 26.0 or later and a development-enabled physical device for
+- ARM64 iOS/iPadOS 16.0 or later (deployment target; runtime compatibility still requires device testing) and a development-enabled physical device for
   local installation. A deployment minimum is not a performance guarantee.
 - An Apple team/account for development signing, or a compatible sideloading
   tool for signing a public unsigned IPA.
