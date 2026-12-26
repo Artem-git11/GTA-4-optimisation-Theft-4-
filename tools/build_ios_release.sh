@@ -41,19 +41,25 @@ if [[ ! "$build_jobs" =~ '^[1-9][0-9]*$' ]]; then
   exit 64
 fi
 
-required_libraries=(
-  libMoltenVK.a
-  libMoltenVK_ShaderConverter.a
-  libMoltenVK_Common.a
-  libspirv-cross.a
-  libSPIRV-Tools.a
-)
-for library in $required_libraries; do
-  if [[ ! -f "$library_dir/$library" ]]; then
-    print -u2 "Missing iPhoneOS ARM64 dependency: $library_dir/$library"
-    exit 66
-  fi
-done
+# The live Direct Metal release does not link MoltenVK. The optional
+# XeniOS capability probe is added by ios/CMakeLists.txt only when its
+# MoltenVK archive exists. Keep the legacy archives mandatory only for an
+# explicit Vulkan comparison build.
+if [[ "${THEFT4_RENDERER:-metal}" == "vulkan" ]]; then
+  required_libraries=(
+    libMoltenVK.a
+    libMoltenVK_ShaderConverter.a
+    libMoltenVK_Common.a
+    libspirv-cross.a
+    libSPIRV-Tools.a
+  )
+  for library in $required_libraries; do
+    if [[ ! -f "$library_dir/$library" ]]; then
+      print -u2 "Missing iPhoneOS ARM64 dependency for Vulkan build: $library_dir/$library"
+      exit 66
+    fi
+  done
+fi
 
 plist_string_value() {
   local key="$1"
