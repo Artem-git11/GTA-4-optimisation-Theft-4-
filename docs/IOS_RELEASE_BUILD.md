@@ -3,8 +3,9 @@
 Use Release for gameplay. The default build entry points now select the live
 **direct Metal** game renderer explicitly. They require offline iPhoneOS game
 and host shader libraries and do not silently choose the legacy Vulkan route
-when those inputs are missing. Legacy Vulkan/MoltenVK archives remain build
-prerequisites; their presence does not mean normal Metal gameplay submits through
+when those inputs are missing. MoltenVK archives are not required for this
+Direct Metal release; they are required only for an explicit Vulkan comparison
+build. Their presence does not mean normal Metal gameplay submits through
 that backend.
 
 0.3 source is committed to main. The local M5 build and host checks do not establish
@@ -20,11 +21,10 @@ See [release status](THEFT4_0.3_MAIN_INTEGRATION.md),
   local installation. A deployment minimum is not a performance guarantee.
 - An Apple team/account for development signing, or a compatible sideloading
   tool for signing a public unsigned IPA.
-- The existing iPhoneOS Release archives: `libMoltenVK.a`,
-  `libMoltenVK_ShaderConverter.a`, `libMoltenVK_Common.a`, `libspirv-cross.a`,
-  `libSPIRV-Tools.a`. Set `THEFT4_MOLTENVK_IOS_LIB_DIR` if they are not under the
-  sibling `XeniOS/build-ios-xcode/obj/iOS/Release` directory. Do not substitute
-  simulator/macOS archives. Self-contained dependency packaging remains work.
+- MoltenVK iPhoneOS Release archives are needed only for the optional Vulkan
+  comparison build. Set `THEFT4_MOLTENVK_IOS_LIB_DIR` for that comparison if
+  they are not under the sibling `XeniOS/build-ios-xcode/obj/iOS/Release`
+  directory. Do not substitute simulator/macOS archives.
 
 Initialize dependencies without discarding local changes:
 
@@ -91,8 +91,7 @@ when installing or verifying a launcher-only update.
 ## Prepare a public unsigned sideload package
 
 ```sh
-THEFT4_MOLTENVK_IOS_LIB_DIR=/absolute/path/to/ios-release-libraries \
-  ./tools/build_ios_release.sh 0.3.2
+./tools/build_ios_release.sh 0.3.2
 ```
 
 The script explicitly enables direct Metal and its normal-launch default, selects
