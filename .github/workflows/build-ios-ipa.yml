@@ -6,6 +6,7 @@ on:
       - fps-limit-15-20-25
     paths:
       - ".github/workflows/build-ios-ipa.yml"
+      - ".gitmodules"
       - "tools/**"
       - "ios/**"
       - "CMakeLists.txt"
@@ -23,9 +24,11 @@ on:
 permissions:
   contents: read
 
+# Never cancel a long iOS build just because another commit was pushed.
+# Queued runs are safer than silently terminating the only IPA build.
 concurrency:
   group: theft4-ios-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-ios-ipa:
@@ -57,19 +60,22 @@ jobs:
 
       - name: Initialize pinned source dependencies
         run: |
-          python tools/setup_repo.py
+          python tools/setup_repo.py --jobs 2
           python tools/setup_repo.py --check
           python tests/ios/test_release_build.py
+          df -h .
 
       - name: Build offline Metal shader exporters
         run: |
           cmake -S tools/direct-metal -B out/direct-metal/build -DCMAKE_BUILD_TYPE=Release
           cmake --build out/direct-metal/build --target metal_shader_export metal_host_shader_export --parallel 2
+          df -h .
 
       - name: Export game and host shader corpora
         run: |
           out/direct-metal/build/metal_shader_export out/direct-metal/corpus
           out/direct-metal/build/metal_host_shader_export out/direct-metal/host-corpus
+          df -h .
 
       - name: Compile all iPhoneOS Metal shader libraries
         run: |
@@ -87,6 +93,7 @@ jobs:
               if data["rejected"] or data["compiled"] != data["sources"]:
                   raise SystemExit(f"Metal shader compilation was incomplete: {report}")
           PY
+          df -h .
 
       - name: Build and package unsigned IPA
         env:
@@ -97,6 +104,7 @@ jobs:
         run: |
           ./tools/build_ios_release.sh 0.3.2
           ls -lh dist/*.ipa dist/*.sha256
+          df -h .
 
       - name: Upload IPA and SHA-256 checksum
         uses: actions/upload-artifact@v4
