@@ -1,0 +1,114 @@
+name: Build original Theft4 iOS IPA
+
+on:
+  push:
+    branches:
+      - original-source-ipa-build
+    paths:
+      - ".github/workflows/build-original-ios-ipa.yml"
+      - ".gitmodules"
+      - "tools/**"
+      - "ios/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "cmake/**"
+      - "toolchains/**"
+      - "LibertyRecompLib/**"
+      - "LibertyRecomp/**"
+      - "glue/**"
+      - "thirdparty/**"
+      - "tests/ios/**"
+      - "docs/IOS_RELEASE_BUILD.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: theft4-original-ios-ipa
+  cancel-in-progress: false
+
+jobs:
+  build-ios-ipa:
+    name: Build original unsigned iOS IPA (Direct Metal)
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - name: Checkout original source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Select Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CMake and inspect toolchain
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "cmake>=3.29,<5"
+          cmake --version
+          xcodebuild -version
+
+      - name: Check disk space and Metal compiler
+        run: |
+          df -h .
+          xcodebuild -showComponent MetalToolchain -json
+
+      - name: Initialize pinned source dependencies
+        run: |
+          python tools/setup_repo.py --jobs 2
+          python tools/setup_repo.py --check
+          python tests/ios/test_release_build.py
+          df -h .
+
+      - name: Build offline Metal shader exporters
+        run: |
+          cmake -S tools/direct-metal -B out/direct-metal/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build out/direct-metal/build --target metal_shader_export metal_host_shader_export --parallel 2
+          df -h .
+
+      - name: Export game and host shader corpora
+        run: |
+          out/direct-metal/build/metal_shader_export out/direct-metal/corpus
+          out/direct-metal/build/metal_host_shader_export out/direct-metal/host-corpus
+          df -h .
+
+      - name: Compile iPhoneOS Metal shader libraries
+        run: |
+          python tools/direct-metal/compile_shaders.py out/direct-metal/corpus out/direct-metal/ios --platform ios --jobs 2
+          python tools/direct-metal/compile_shaders.py out/direct-metal/host-corpus out/direct-metal/ios/Host --platform ios --jobs 2
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for report in (
+              Path("out/direct-metal/ios/COMPILATION.json"),
+              Path("out/direct-metal/ios/Host/COMPILATION.json"),
+          ):
+              data = json.loads(report.read_text())
+              print(f"{report}: {data['compiled']}/{data['sources']} compiled")
+              if data["rejected"] or data["compiled"] != data["sources"]:
+                  raise SystemExit(f"Metal shader compilation was incomplete: {report}")
+          PY
+          df -h .
+
+      - name: Build and package original unsigned IPA
+        env:
+          THEFT4_METAL_LIBRARIES: ${{ github.workspace }}/out/direct-metal/ios
+          THEFT4_METAL_HOST_LIBRARIES: ${{ github.workspace }}/out/direct-metal/ios/Host
+          THEFT4_BUILD_JOBS: "2"
+          THEFT4_RENDERER: metal
+        run: |
+          ./tools/build_ios_release.sh 0.3.2
+          ls -lh dist/*.ipa dist/*.sha256
+          df -h .
+
+      - name: Upload original IPA and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: Theft4-original-iOS-unsigned-IPA
+          path: |
+            dist/*.ipa
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 7
